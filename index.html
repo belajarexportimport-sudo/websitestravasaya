@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Challenge Leaderboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .rank-1 {
+            background-color: #FEF3C7;
+            color: #D97706;
+        }
+
+        /* Gold */
+        .rank-2 {
+            background-color: #F3F4F6;
+            color: #4B5563;
+        }
+
+        /* Silver */
+        .rank-3 {
+            background-color: #FFEDD5;
+            color: #9A3412;
+        }
+
+        /* Bronze */
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-orange-500 to-red-600 min-h-screen text-slate-800">
+
+    <div class="max-w-4xl mx-auto px-4 py-12">
+
+        <!-- HEADER -->
+        <div class="text-center text-white mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4 drop-shadow-md">🏆 Virtual Challenge 2026</h1>
+            <p class="text-lg opacity-90">Live Leaderboard • Run / Walk / Ride</p>
+            <div class="mt-4 inline-block bg-white/20 px-4 py-1 rounded-full text-sm backdrop-blur-sm">
+                Last Update: <span id="last-update" class="font-bold">Loading...</span>
+            </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div
+            class="bg-white rounded-xl shadow-xl p-4 mb-6 flex flex-col md:flex-row gap-4 items-center justify-between">
+            <div class="relative w-full md:w-1/2">
+                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
+                <input type="text" id="search" placeholder="Cari nama peserta..."
+                    class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none transition">
+            </div>
+            <div class="flex gap-2 w-full md:w-auto overflow-x-auto">
+                <button onclick="filterCategory('all')" id="btn-all"
+                    class="filter-btn active px-4 py-2 rounded-lg bg-orange-100 text-orange-700 font-bold text-sm whitespace-nowrap">Semua</button>
+                <button onclick="filterCategory('run')" id="btn-run"
+                    class="filter-btn px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 font-medium text-sm whitespace-nowrap">🏃
+                    Lari</button>
+                <button onclick="filterCategory('ride')" id="btn-ride"
+                    class="filter-btn px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 font-medium text-sm whitespace-nowrap">🚴
+                    Sepeda</button>
+                <button onclick="filterCategory('walk')" id="btn-walk"
+                    class="filter-btn px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 font-medium text-sm whitespace-nowrap">🚶
+                    Jalan</button>
+            </div>
+        </div>
+
+        <!-- LEADERBOARD TABLE -->
+        <div class="bg-white rounded-xl shadow-2xl overflow-hidden glass min-h-[500px]">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr
+                            class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-100">
+                            <th class="p-4 font-bold w-16 text-center">#</th>
+                            <th class="p-4 font-bold">Peserta</th>
+                            <th class="p-4 font-bold text-right text-orange-600">Total KM</th>
+                            <th class="p-4 font-bold text-right hidden sm:table-cell">Lari (Run)</th>
+                            <th class="p-4 font-bold text-right hidden sm:table-cell">Sepeda (Ride)</th>
+                            <th class="p-4 font-bold text-right hidden sm:table-cell">Jalan (Walk)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-body" class="text-sm font-medium divide-y divide-slate-100">
+                        <!-- Rows injected by JS -->
+                        <tr>
+                            <td colspan="6" class="p-8 text-center text-slate-400">
+                                ⏳ Mengambil data terbaru...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="mt-8 text-center text-white/60 text-xs">
+            Powered by Custom Strava Engine • Unlimited Participants Support
+        </div>
+
+    </div>
+
+    <script>
+        lucide.createIcons();
+        let rawData = [];
+        let currentFilter = 'all';
+
+        // FETCH DATA
+        async function loadData() {
+            try {
+                // Simulasi delay biar kelihatan loading (hapus nanti)
+                // await new Promise(r => setTimeout(r, 800)); 
+
+                // Ganti 'leaderboard.json' dengan URL asli nanti
+                // Untuk demo, kita pakai dummy data kalau file blm ada
+                let data;
+                try {
+                    const res = await fetch('leaderboard.json');
+                    if (!res.ok) throw new Error("File not found");
+                    data = await res.json();
+                } catch (e) {
+                    console.warn("Using Dummy Data", e);
+                    data = generateDummyData();
+                }
+
+                rawData = data;
+                document.getElementById('last-update').innerText = new Date().toLocaleTimeString();
+                renderTable(rawData);
+            } catch (err) {
+                console.error(err);
+                document.getElementById('leaderboard-body').innerHTML = `<tr><td colspan="6" class="text-center p-4 text-red-500">Gagal memuat data. Pastikan leaderboard.json tersedia.</td></tr>`;
+            }
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '';
+
+            // Filter logic
+            const term = document.getElementById('search').value.toLowerCase();
+            const filtered = data.filter(row => {
+                const matchesName = row.athlete_name.toLowerCase().includes(term);
+                // Simple category logic: Show if they have dist > 0 in that category
+                // Or just show everyone (simple)
+                return matchesName;
+            });
+
+            // Re-rank based on display? Or keep original rank?
+            // Biasanya keep original rank dari global sorting
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center p-8 text-slate-400">Tidak ditemukan peserta dengan nama "${term}"</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((row, index) => {
+                // Stylize Top 3
+                let rankClass = '';
+                let rankDisplay = row.index || (index + 1); // Use original 'index' if from Python, else loop index
+
+                if (rankDisplay === 1) rankClass = 'rank-1 rounded-full w-8 h-8 flex items-center justify-center mx-auto';
+                else if (rankDisplay === 2) rankClass = 'rank-2 rounded-full w-8 h-8 flex items-center justify-center mx-auto';
+                else if (rankDisplay === 3) rankClass = 'rank-3 rounded-full w-8 h-8 flex items-center justify-center mx-auto';
+                else rankClass = 'text-slate-400 text-center block';
+
+                // Safely get values
+                const total = (row['Grand Total (KM)'] || 0).toFixed(2);
+                const run = (row['Run'] || 0).toFixed(1);
+                const ride = (row['Ride'] || 0).toFixed(1);
+                const walk = (row['Walk'] || 0).toFixed(1);
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition";
+                tr.innerHTML = `
+                    <td class="p-4">
+                        <span class="${rankClass}">${rankDisplay}</span>
+                    </td>
+                    <td class="p-4">
+                        <div class="font-bold text-slate-700">${row.athlete_name}</div>
+                        <div class="text-xs text-slate-400 sm:hidden">run: ${run} • ride: ${ride}</div>
+                    </td>
+                    <td class="p-4 text-right font-bold text-lg text-orange-600">${total} <span class="text-xs font-normal text-slate-400">km</span></td>
+                    <td class="p-4 text-right text-slate-600 hidden sm:table-cell">${run}</td>
+                    <td class="p-4 text-right text-slate-600 hidden sm:table-cell">${ride}</td>
+                    <td class="p-4 text-right text-slate-600 hidden sm:table-cell">${walk}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- UTILS ---
+
+        document.getElementById('search').addEventListener('input', () => {
+            renderTable(rawData);
+        });
+
+        function filterCategory(cat) {
+            // Update buttons aesthetic
+            document.querySelectorAll('.filter-btn').forEach(b => {
+                b.className = "filter-btn px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 font-medium text-sm whitespace-nowrap";
+            });
+            const activeBtn = document.getElementById(`btn-${cat}`);
+            activeBtn.className = "filter-btn active px-4 py-2 rounded-lg bg-orange-100 text-orange-700 font-bold text-sm whitespace-nowrap";
+
+            // Note: For now, we just highlight. 
+            // Real implementation: Sort data based on that category column!
+
+            if (cat === 'all') {
+                rawData.sort((a, b) => (b['Grand Total (KM)'] || 0) - (a['Grand Total (KM)'] || 0));
+            } else if (cat === 'run') {
+                rawData.sort((a, b) => (b['Run'] || 0) - (a['Run'] || 0));
+            } else if (cat === 'ride') {
+                rawData.sort((a, b) => (b['Ride'] || 0) - (a['Ride'] || 0));
+            } else if (cat === 'walk') {
+                rawData.sort((a, b) => (b['Walk'] || 0) - (a['Walk'] || 0));
+            }
+            // Recalculate rank simply by array order for view
+            rawData.forEach((r, i) => r.index = i + 1);
+
+            renderTable(rawData);
+        }
+
+        function generateDummyData() {
+            const names = ["Rifai Wibowo", "Budi Santoso", "Siti Aminah", "John Doe", "Jane Smith", "Agus Setiawan", "Dewi Lestari"];
+            let data = [];
+            for (let i = 0; i < 50; i++) {
+                data.push({
+                    athlete_name: names[i % names.length] + (i > 6 ? ` ${i}` : ''),
+                    'Run': Math.random() * 50,
+                    'Ride': Math.random() * 100,
+                    'Walk': Math.random() * 20,
+                    'Grand Total (KM)': 0 // calculated below
+                });
+            }
+            data.forEach(d => d['Grand Total (KM)'] = d.Run + d.Ride + d.Walk);
+            data.sort((a, b) => b['Grand Total (KM)'] - a['Grand Total (KM)']);
+            data.forEach((d, i) => d.index = i + 1);
+            return data;
+        }
+
+        // START
+        loadData();
+
+    </script>
+</body>
+
+</html>
